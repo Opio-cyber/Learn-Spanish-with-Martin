@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 1. Global Safety Net Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Global hard helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Pillar 2: Validation Blueprint mapping UserProgress schema
+    function isValidUserProgress(data) {
+      return data.email is string
+        && data.email.size() <= 256
+        && data.unlockedChapters is list
+        && data.unlockedChapters.size() <= 101
+        && data.completedChapters is map
+        && data.completedChapters.keys().size() <= 101
+        && data.streak is int
+        && data.streak >= 0
+        && data.streak <= 10000
+        && data.xp is int
+        && data.xp >= 0
+        && data.xp <= 5000000
+        && data.lastActive is string
+        && data.lastActive.size() <= 64;
+    }
+
+    // Student profile match boundary
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      
+      // We block any multi-document list query since progress is isolated to get operations
+      allow list: if false;
+
+      allow create: if isOwner(userId) 
+        && isEmailVerified() 
+        && isValidId(userId)
+        && isValidUserProgress(incoming())
+        && incoming().email == request.auth.token.email
+        && incoming().keys().hasAll(['email', 'unlockedChapters', 'completedChapters', 'streak', 'lastActive', 'xp'])
+        && incoming().keys().size() == 6;
+
+      allow update: if isOwner(userId)
+        && isEmailVerified()
+        && isValidUserProgress(incoming())
+        && incoming().email == existing().email // email immutable
+        && incoming().diff(existing()).affectedKeys().hasOnly(['unlockedChapters', 'completedChapters', 'streak', 'lastActive', 'xp']);
+        
+      allow delete: if false; // Students cannot delete progress logs via raw SDK client
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Learn Spanish with Martin",
+  "description": "An interactive, AI-powered app to learn Spanish from beginner to advanced with 100 guided chapters.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

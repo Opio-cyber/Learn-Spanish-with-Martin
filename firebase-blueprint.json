@@ -1,0 +1,42 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Progress of a student in the Spanish with Martin application",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Google email of the user"
+        },
+        "unlockedChapters": {
+          "type": "array",
+          "description": "List of unlocked chapter IDs"
+        },
+        "completedChapters": {
+          "type": "object",
+          "description": "Map from string chapters to score and pass status"
+        },
+        "streak": {
+          "type": "integer",
+          "description": "Motivational consecutive active days"
+        },
+        "lastActive": {
+          "type": "string",
+          "description": "ISO timestamp of last activity"
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total experience points gained"
+        }
+      },
+      "required": ["email", "unlockedChapters", "completedChapters", "streak", "lastActive", "xp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProgress",
+      "description": "Student progress record linked to their authenticated UID"
+    }
+  }
+}
